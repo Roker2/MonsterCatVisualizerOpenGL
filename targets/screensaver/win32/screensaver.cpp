@@ -149,6 +149,7 @@ int runScreensaver()
     monsterCatVisualizerOpenGL::host::GlfwHost host;
 
     return host.run(
+        monsterCatVisualizer::models::VisualizerConfig::getDefaults(),
         [&parent]()
         {
             // TODO: implement solution for several monitors
@@ -181,6 +182,7 @@ int runPreview(HWND parent)
     monsterCatVisualizerOpenGL::host::GlfwHost host;
 
     return host.run(
+        monsterCatVisualizer::models::VisualizerConfig::getDefaults(),
         createWindow,
         [parent](GLFWwindow* window)
         {

@@ -12,6 +12,7 @@
 #include "utils/viewportState.h"
 #include "utils/animationFactory.h"
 #include "animation/animationOrchestrator.h"
+#include "models/visualizerConfig.h"
 
 struct GLFWwindow;
 
@@ -25,6 +26,8 @@ namespace monsterCatVisualizerOpenGL::host
 class GlfwHost
 {
 public:
+    using VisualizerConfig = monsterCatVisualizer::models::VisualizerConfig;
+
     using TaskScheduler = monsterCatVisualizer::utils::TaskScheduler;
     using TaskSchedulerPtr = std::shared_ptr<TaskScheduler>;
     using AnimationClock = monsterCatVisualizer::utils::AnimationClock;
@@ -48,21 +51,22 @@ public:
     GlfwHost(const GlfwHost&) = delete;
     GlfwHost& operator=(const GlfwHost&) = delete;
 
-    int run(const CreateWindowFunc& createWindow,
+    int run(const VisualizerConfig& config,
+        const CreateWindowFunc& createWindow,
         const ConfigureWindowFunc& configureWindow = {},
         const UpdateWindowFunc& updateWindow = {});
 
 private:
     static void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 
-    void initializeBasicModels();
+    void initializeBasicModels(double animationSpeedMultiplier);
     void deinitializeBasicModels();
 
     void initializeGLFW(const CreateWindowFunc& createWindow,
         const ConfigureWindowFunc& configureWindow);
     void deinitializeGLFW();
 
-    RenderObjectCreationStorage initializeAnimation();
+    RenderObjectCreationStorage initializeAnimation(const VisualizerConfig& config);
     void deinitializeAnimation();
 
     void initializeRendering(RenderObjectCreationStorage&& renderObjectCreationStorage);

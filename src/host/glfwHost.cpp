@@ -25,7 +25,6 @@ namespace
 constexpr monsterCatVisualizer::primitives::MinMax<std::size_t> threadsCountValidator{1, 4};
 constexpr double pollEventsTimeoutSeconds = 0.05;
 constexpr double sleepTimeoutSeconds = 0.025;
-constexpr monsterCatVisualizer::primitives::ColorRGB<> defaultCloudThemeColor{180u, 180u, 180u};
 
 void errorCallback(int error, const char* description)
 {
@@ -37,6 +36,7 @@ template <typename Desc,
     typename AnimatorTuple, typename RenderObjectTuple>
 void create(AnimationOrchestrator& animationOrchestrator,
     RenderObjectCreationStorage& renderObjectCreationStorage,
+    double updateIntervalSeconds,
     AnimatorTuple&& animatorTuple,
     RenderObjectTuple&& renderObjectTuple)
 {
@@ -47,7 +47,7 @@ void create(AnimationOrchestrator& animationOrchestrator,
             std::forward<AnimatorTuple>(animatorTuple),
             std::forward<RenderObjectTuple>(renderObjectTuple));
 
-    animationOrchestrator.addAnimator(animatorCreationFunc(), Desc::updateIntervalSeconds);
+    animationOrchestrator.addAnimator(animatorCreationFunc(), updateIntervalSeconds);
     renderObjectCreationStorage.emplace_back(std::move(renderObjectCreationFunc));
 }
 
@@ -64,13 +64,14 @@ GlfwHost::~GlfwHost()
     deinitializeBasicModels();
 }
 
-int GlfwHost::run(const CreateWindowFunc& createWindow,
+int GlfwHost::run(const VisualizerConfig& config,
+    const CreateWindowFunc& createWindow,
     const ConfigureWindowFunc& configureWindow,
     const UpdateWindowFunc& updateWindow)
 {
-    initializeBasicModels();
+    initializeBasicModels(config.animationSpeedMultiplier);
     initializeGLFW(createWindow, configureWindow);
-    auto renderObjectCreationStorage = initializeAnimation();
+    auto renderObjectCreationStorage = initializeAnimation(config);
     initializeRendering(std::move(renderObjectCreationStorage));
 
     while (!glfwWindowShouldClose(m_window) &&
@@ -97,7 +98,7 @@ int GlfwHost::run(const CreateWindowFunc& createWindow,
     return 0;
 }
 
-void GlfwHost::initializeBasicModels()
+void GlfwHost::initializeBasicModels(double animationSpeedMultiplier)
 {
     m_taskScheduler = std::make_shared<TaskScheduler>(
         std::clamp<std::size_t>(
@@ -105,6 +106,7 @@ void GlfwHost::initializeBasicModels()
             threadsCountValidator.min,
             threadsCountValidator.max));
     m_animationClock = std::make_shared<AnimationClock>();
+    m_animationClock->setSpeedMultiplier(animationSpeedMultiplier);
     m_viewportState = std::make_shared<ViewportState>();
 }
 
@@ -164,7 +166,8 @@ void GlfwHost::deinitializeGLFW()
         glfwTerminate();
 }
 
-GlfwHost::RenderObjectCreationStorage GlfwHost::initializeAnimation()
+GlfwHost::RenderObjectCreationStorage GlfwHost::initializeAnimation(
+    const VisualizerConfig& config)
 {
     using CloudsDescriptor = utils::AnimationFactory::CloudsDescriptor;
     using LinesDescriptor = utils::AnimationFactory::LinesDescriptor;
@@ -176,28 +179,45 @@ GlfwHost::RenderObjectCreationStorage GlfwHost::initializeAnimation()
 
     RenderObjectCreationStorage renderObjectCreationStorage;
 
-    auto themeColorState = std::make_shared<monsterCatVisualizer::utils::ThemeColorState>();
-    themeColorState->setColor(defaultCloudThemeColor);
-    create<CloudsDescriptor>(
-        *m_animationOrchestrator, renderObjectCreationStorage,
-        std::make_tuple(themeColorState, CloudsDescriptor::source),
-        std::make_tuple(themeColorState, CloudsDescriptor::source.elementsDensity));
+    if (config.clouds.enabled)
+    {
+        auto themeColorState = std::make_shared<monsterCatVisualizer::utils::ThemeColorState>();
+        themeColorState->setColor(config.clouds.themeColor);
+        create<CloudsDescriptor>(
+            *m_animationOrchestrator, renderObjectCreationStorage,
+            config.clouds.updateIntervalSeconds,
+            std::make_tuple(themeColorState, config.clouds.generation),
+            std::make_tuple(themeColorState, config.clouds.generation.elementsDensity));
+    }
 
-    create<LinesDescriptor>(
-        *m_animationOrchestrator, renderObjectCreationStorage,
-        std::make_tuple(LinesDescriptor::source),
-        std::make_tuple(LinesDescriptor::source.elementsDensity));
-    create<ParticlesDescriptor>(
-        *m_animationOrchestrator, renderObjectCreationStorage,
-        std::make_tuple(ParticlesDescriptor::source),
-        std::make_tuple(ParticlesDescriptor::source.elementsDensity));
+    if (config.lines.enabled)
+    {
+        create<LinesDescriptor>(
+            *m_animationOrchestrator, renderObjectCreationStorage,
+            config.lines.updateIntervalSeconds,
+            std::make_tuple(config.lines.generation),
+            std::make_tuple(config.lines.generation.elementsDensity));
+    }
 
-    auto musicBarsState = std::make_shared<monsterCatVisualizer::utils::MusicBarsState>();
-    musicBarsState->set(MusicBarsDescriptor::sourceMusicBarsState);
-    create<MusicBarsDescriptor>(
-        *m_animationOrchestrator, renderObjectCreationStorage,
-        std::make_tuple(musicBarsState),
-        std::make_tuple(musicBarsState));
+    if (config.particles.enabled)
+    {
+        create<ParticlesDescriptor>(
+            *m_animationOrchestrator, renderObjectCreationStorage,
+            config.particles.updateIntervalSeconds,
+            std::make_tuple(config.particles.generation),
+            std::make_tuple(config.particles.generation.elementsDensity));
+    }
+
+    if (config.musicBars.enabled)
+    {
+        auto musicBarsState = std::make_shared<monsterCatVisualizer::utils::MusicBarsState>();
+        musicBarsState->set(config.musicBars.state);
+        create<MusicBarsDescriptor>(
+            *m_animationOrchestrator, renderObjectCreationStorage,
+            config.musicBars.updateIntervalSeconds,
+            std::make_tuple(musicBarsState, config.musicBars.count),
+            std::make_tuple(musicBarsState));
+    }
 
     return renderObjectCreationStorage;
 }

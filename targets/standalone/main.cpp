@@ -15,6 +15,7 @@ int main()
         monsterCatVisualizerOpenGL::host::GlfwHost host;
 
         return host.run(
+            monsterCatVisualizer::models::VisualizerConfig::getDefaults(),
             []()
             {
                 glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
