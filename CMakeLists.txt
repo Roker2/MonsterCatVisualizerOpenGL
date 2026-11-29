@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Dzmitry Minko
 # SPDX-License-Identifier: MIT
 
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.16)
 
 project(MonsterCatVisualizerOpenGL)
 set(CMAKE_CXX_STANDARD 17)

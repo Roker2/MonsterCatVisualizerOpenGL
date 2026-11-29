@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: MIT
 
-#include "screensaver.h"
-#include "nativeWindow.h"
-
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <GLFW/glfw3native.h>
 
+#include <stdexcept>
+
 #include "host/glfwHost.h"
+#include "screensaver.h"
+#include "nativeWindow.h"
 
 namespace
 {
@@ -86,6 +87,13 @@ void configureWindow(GLFWwindow* window, HWND parent)
                 glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
         });
+
+    glfwSetWindowFocusCallback(window,
+        [](GLFWwindow* window, int focused)
+        {
+            if (!focused)
+                glfwSetWindowShouldClose(window, GLFW_TRUE);
+        });
 }
 
 } // namespace
@@ -101,8 +109,14 @@ int runScreensaver()
     return host.run(
         [&parent]()
         {
+            // TODO: implement solution for several monitors
+            POINT cursorPosition{};
+
+            if (!GetCursorPos(&cursorPosition))
+                cursorPosition = POINT{0, 0};
+
             const auto monitor = MonitorFromPoint(
-                POINT{0, 0},
+                cursorPosition,
                 MONITOR_DEFAULTTOPRIMARY);
 
             parent.create(monitor);

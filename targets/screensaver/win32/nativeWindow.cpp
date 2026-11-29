@@ -14,7 +14,7 @@ LRESULT CALLBACK parentWindowProc(
     if (message == WM_CLOSE)
     {
         if (HWND child = GetWindow(window, GW_CHILD))
-            PostMessageW(child, WM_CLOSE, 0, 0);
+            SendMessageW(child, WM_CLOSE, 0, 0);
 
         return 0;
     }
