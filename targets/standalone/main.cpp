@@ -3,10 +3,10 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
-#include "host/glfwHost.h"
-
 #include <iostream>
 #include <exception>
+
+#include "host/glfwHost.h"
 
 int main()
 {

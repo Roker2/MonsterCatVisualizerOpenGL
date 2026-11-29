@@ -97,3 +97,6 @@ target_include_directories(MonsterCatVisualizerOpenGL PRIVATE
 )
 
 add_subdirectory(targets/standalone)
+if(WIN32)
+    add_subdirectory(targets/screensaver/win32)
+endif()
