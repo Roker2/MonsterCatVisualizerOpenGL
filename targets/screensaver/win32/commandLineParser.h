@@ -24,14 +24,16 @@ public:
 
     LaunchMode getMode() const noexcept { return m_mode; }
     HWND getPreviewHandle() const;
+    HWND getConfigurationOwner() const;
 
 private:
     static std::wstring_view nextToken(std::wstring_view& args);
     static LaunchMode parseMode(std::wstring_view token);
-    static HWND parsePreviewHandle(std::wstring_view token);
+    static HWND parseWindowHandle(std::wstring_view token);
 
     LaunchMode m_mode{LaunchMode::Undefined};
     HWND m_previewHandle{};
+    HWND m_configurationOwner{};
 };
 
 } // namespace monsterCatVisualizerOpenGL::screensaver

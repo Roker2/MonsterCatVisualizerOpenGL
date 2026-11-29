@@ -16,12 +16,21 @@ CommandLineParser::CommandLineParser(std::wstring_view commandLine)
     switch (m_mode)
     {
         case LaunchMode::Preview:
-            m_previewHandle = parsePreviewHandle(nextToken(commandLine));
+        {
+            m_previewHandle = parseWindowHandle(nextToken(commandLine));
+            if (!m_previewHandle)
+                throw std::invalid_argument("Null preview window handle");
             break;
+        }
         case LaunchMode::Screensaver:
             break;
         case LaunchMode::Configuration:
-            return;
+        {
+            const auto token = nextToken(commandLine);
+            if (!token.empty())
+                m_configurationOwner = parseWindowHandle(token);
+            break;
+        }
         case LaunchMode::Undefined:
             return;
     }
@@ -36,6 +45,14 @@ HWND CommandLineParser::getPreviewHandle() const
         throw std::logic_error("Invalid launch mode");
 
     return m_previewHandle;
+}
+
+HWND CommandLineParser::getConfigurationOwner() const
+{
+    if (m_mode != LaunchMode::Configuration)
+        throw std::logic_error("Invalid launch mode");
+
+    return m_configurationOwner;
 }
 
 std::wstring_view CommandLineParser::nextToken(std::wstring_view& args)
@@ -74,10 +91,10 @@ LaunchMode CommandLineParser::parseMode(std::wstring_view token)
     return LaunchMode::Undefined;
 }
 
-HWND CommandLineParser::parsePreviewHandle(std::wstring_view token)
+HWND CommandLineParser::parseWindowHandle(std::wstring_view token)
 {
     if (token.empty())
-        throw std::invalid_argument("Missing preview window handle");
+        throw std::invalid_argument("Missing window handle");
 
     constexpr auto maxHandle = std::numeric_limits<std::uintptr_t>::max();
 
@@ -86,18 +103,15 @@ HWND CommandLineParser::parsePreviewHandle(std::wstring_view token)
     for (const auto ch : token)
     {
         if (ch < L'0' || ch > L'9')
-            throw std::invalid_argument("Invalid preview window handle");
+            throw std::invalid_argument("Invalid window handle");
 
         const auto digit = static_cast<std::uintptr_t>(ch - L'0');
 
         if (handle > (maxHandle - digit) / 10)
-            throw std::out_of_range("Preview window handle overflow");
+            throw std::out_of_range("Window handle overflow");
 
         handle = handle * 10 + digit;
     }
-
-    if (!handle)
-        throw std::invalid_argument("Null preview window handle");
 
     return reinterpret_cast<HWND>(handle);
 }

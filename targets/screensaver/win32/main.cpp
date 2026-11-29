@@ -6,6 +6,7 @@
 
 #include "screensaver.h"
 #include "commandLineParser.h"
+#include "configurationDialog.h"
 
 int WINAPI wWinMain(
     HINSTANCE,
@@ -28,8 +29,7 @@ int WINAPI wWinMain(
                 return runPreview(parser.getPreviewHandle());
 
             case LaunchMode::Configuration:
-                // TODO: implement configuration.
-                return 0;
+                return runConfiguration(parser.getConfigurationOwner());
 
             case LaunchMode::Undefined:
                 return 0;
