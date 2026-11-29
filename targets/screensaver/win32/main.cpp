@@ -3,9 +3,9 @@
 #include <Windows.h>
 
 #include <exception>
-#include <string_view>
 
 #include "screensaver.h"
+#include "commandLineParser.h"
 
 int WINAPI wWinMain(
     HINSTANCE,
@@ -13,14 +13,27 @@ int WINAPI wWinMain(
     PWSTR commandLine,
     int)
 {
+    using namespace monsterCatVisualizerOpenGL::screensaver;
+
     try
     {
-        const std::wstring_view args{commandLine};
+        const CommandLineParser parser{commandLine};
 
-        if (args == L"/s" || args == L"/S")
-            return monsterCatVisualizerOpenGL::screensaver::runScreensaver();
+        switch (parser.getMode())
+        {
+            case LaunchMode::Screensaver:
+                return runScreensaver();
 
-        // TODO: implement configuration and preview.
+            case LaunchMode::Preview:
+                return runPreview(parser.getPreviewHandle());
+
+            case LaunchMode::Configuration:
+                // TODO: implement configuration.
+                return 0;
+
+            case LaunchMode::Undefined:
+                return 0;
+        }
 
         return 0;
     }

@@ -96,6 +96,48 @@ void configureWindow(GLFWwindow* window, HWND parent)
         });
 }
 
+void updatePreviewWindow(GLFWwindow* window, HWND parent)
+{
+    const auto child = glfwGetWin32Window(window);
+
+    if (!IsWindow(parent) ||
+        !IsWindow(child) ||
+        GetAncestor(child, GA_PARENT) != parent)
+    {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+        return;
+    }
+
+    RECT parentRect{};
+    RECT childRect{};
+
+    if (!GetClientRect(parent, &parentRect) ||
+        !GetClientRect(child, &childRect))
+    {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+        return;
+    }
+
+    const auto width = parentRect.right - parentRect.left;
+    const auto height = parentRect.bottom - parentRect.top;
+
+    if (width == childRect.right - childRect.left &&
+        height == childRect.bottom - childRect.top)
+    {
+        return;
+    }
+
+    if (!SetWindowPos(
+        child,
+        nullptr,
+        0, 0,
+        width, height,
+        SWP_NOZORDER | SWP_NOACTIVATE))
+    {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
+
 } // namespace
 
 namespace monsterCatVisualizerOpenGL::screensaver
@@ -128,6 +170,26 @@ int runScreensaver()
                 glfwGetWin32Window(window), parent.getHandle(),
                 fullscreenWorkaroundPixels);
             configureWindow(window, parent.getHandle());
+        });
+}
+
+int runPreview(HWND parent)
+{
+    if (!parent || !IsWindow(parent))
+        throw std::invalid_argument("Invalid preview parent window");
+
+    monsterCatVisualizerOpenGL::host::GlfwHost host;
+
+    return host.run(
+        createWindow,
+        [parent](GLFWwindow* window)
+        {
+            embedWindow(glfwGetWin32Window(window), parent);
+            glfwShowWindow(window);
+        },
+        [parent](GLFWwindow* window)
+        {
+            updatePreviewWindow(window, parent);
         });
 }
 

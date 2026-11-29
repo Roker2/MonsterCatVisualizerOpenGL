@@ -40,6 +40,7 @@ public:
 
     using CreateWindowFunc = std::function<GLFWwindow*()>;
     using ConfigureWindowFunc = std::function<void(GLFWwindow*)>;
+    using UpdateWindowFunc = std::function<void(GLFWwindow*)>;
 
     GlfwHost() = default;
     ~GlfwHost();
@@ -48,7 +49,8 @@ public:
     GlfwHost& operator=(const GlfwHost&) = delete;
 
     int run(const CreateWindowFunc& createWindow,
-        const ConfigureWindowFunc& configureWindow = {});
+        const ConfigureWindowFunc& configureWindow = {},
+        const UpdateWindowFunc& updateWindow = {});
 
 private:
     static void framebufferSizeCallback(GLFWwindow* window, int width, int height);

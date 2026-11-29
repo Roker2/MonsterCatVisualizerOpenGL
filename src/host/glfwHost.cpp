@@ -65,15 +65,25 @@ GlfwHost::~GlfwHost()
 }
 
 int GlfwHost::run(const CreateWindowFunc& createWindow,
-    const ConfigureWindowFunc& configureWindow)
+    const ConfigureWindowFunc& configureWindow,
+    const UpdateWindowFunc& updateWindow)
 {
     initializeBasicModels();
     initializeGLFW(createWindow, configureWindow);
     auto renderObjectCreationStorage = initializeAnimation();
     initializeRendering(std::move(renderObjectCreationStorage));
 
-    while (!glfwWindowShouldClose(m_window) && !m_stop.load(std::memory_order_relaxed))
+    while (!glfwWindowShouldClose(m_window) &&
+        !m_stop.load(std::memory_order_relaxed))
     {
+        if (updateWindow)
+        {
+            updateWindow(m_window);
+
+            if (glfwWindowShouldClose(m_window))
+                break;
+        }
+
         // Avoid spinning the main thread while renderLoop() draws continuously.
         glfwWaitEventsTimeout(pollEventsTimeoutSeconds);
     }

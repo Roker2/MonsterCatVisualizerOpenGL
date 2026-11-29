@@ -3,8 +3,9 @@
 
 add_executable(MonsterCatVisualizerScreensaver WIN32
     main.cpp
-    screensaver.cpp
+    commandLineParser.cpp
     nativeWindow.cpp
+    screensaver.cpp
 )
 
 target_compile_definitions(MonsterCatVisualizerScreensaver
