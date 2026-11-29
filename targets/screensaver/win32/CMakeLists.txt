@@ -9,6 +9,7 @@ add_executable(MonsterCatVisualizerScreensaver WIN32
     settingsStorage.cpp
     configurationDialog.cpp
     configurationControls.cpp
+    application.manifest
 )
 
 target_compile_definitions(MonsterCatVisualizerScreensaver
