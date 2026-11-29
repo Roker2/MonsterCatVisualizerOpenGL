@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <thread>
 
@@ -37,22 +38,26 @@ public:
     using RenderObjectCreationFunc = utils::AnimationFactory::RenderObjectCreationFunc;
     using RenderObjectCreationStorage = std::vector<RenderObjectCreationFunc>;
 
+    using CreateWindowFunc = std::function<GLFWwindow*()>;
+    using ConfigureWindowFunc = std::function<void(GLFWwindow*)>;
+
     GlfwHost() = default;
     ~GlfwHost();
 
     GlfwHost(const GlfwHost&) = delete;
     GlfwHost& operator=(const GlfwHost&) = delete;
 
-    int run();
+    int run(const CreateWindowFunc& createWindow,
+        const ConfigureWindowFunc& configureWindow = {});
 
 private:
-    static void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
     static void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 
     void initializeBasicModels();
     void deinitializeBasicModels();
 
-    void initializeGLFW();
+    void initializeGLFW(const CreateWindowFunc& createWindow,
+        const ConfigureWindowFunc& configureWindow);
     void deinitializeGLFW();
 
     RenderObjectCreationStorage initializeAnimation();

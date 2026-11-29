@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
 #include "host/glfwHost.h"
 
 #include <iostream>
@@ -10,7 +13,26 @@ int main()
     try
     {
         monsterCatVisualizerOpenGL::host::GlfwHost host;
-        return host.run();
+
+        return host.run(
+            []()
+            {
+                glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
+
+                return glfwCreateWindow(
+                    1280, 720,
+                    "MonsterCatVisualizer",
+                    nullptr, nullptr);
+            },
+            [](GLFWwindow* window)
+            {
+                glfwSetKeyCallback(window,
+                    [](GLFWwindow* window, int key, int, int action, int)
+                    {
+                        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+                            glfwSetWindowShouldClose(window, GLFW_TRUE);
+                    });
+            });
     }
     catch (const std::exception& error)
     {

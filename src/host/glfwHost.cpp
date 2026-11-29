@@ -64,10 +64,11 @@ GlfwHost::~GlfwHost()
     deinitializeBasicModels();
 }
 
-int GlfwHost::run()
+int GlfwHost::run(const CreateWindowFunc& createWindow,
+    const ConfigureWindowFunc& configureWindow)
 {
     initializeBasicModels();
-    initializeGLFW();
+    initializeGLFW(createWindow, configureWindow);
     auto renderObjectCreationStorage = initializeAnimation();
     initializeRendering(std::move(renderObjectCreationStorage));
 
@@ -104,13 +105,17 @@ void GlfwHost::deinitializeBasicModels()
     m_viewportState.reset();
 }
 
-void GlfwHost::initializeGLFW()
+void GlfwHost::initializeGLFW(const CreateWindowFunc& createWindow,
+    const ConfigureWindowFunc& configureWindow)
 {
     glfwSetErrorCallback(errorCallback);
 
     if (glfwInit() != GLFW_TRUE)
         throw std::runtime_error("GlfwHost: glfwInit failed");
+
     m_glfwInitialized = true;
+
+    glfwDefaultWindowHints();
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -118,21 +123,22 @@ void GlfwHost::initializeGLFW()
     glfwWindowHint(GLFW_SAMPLES, 4);
     glfwWindowHint(GLFW_DEPTH_BITS, 0);
     glfwWindowHint(GLFW_STENCIL_BITS, 0);
-    glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
 #ifdef __APPLE__
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
 
-    m_window = glfwCreateWindow(1280, 720, "MonsterCatVisualizer", nullptr, nullptr);
+    m_window = createWindow();
+
     if (!m_window)
         throw std::runtime_error("GlfwHost: glfwCreateWindow failed");
 
+    if (configureWindow)
+        configureWindow(m_window);
+
     glfwSetWindowUserPointer(m_window, this);
-    glfwSetKeyCallback(m_window, &GlfwHost::keyCallback);
     glfwSetFramebufferSizeCallback(m_window, &GlfwHost::framebufferSizeCallback);
 
-    // Window and event operations remain on the main thread.
     int width = 0;
     int height = 0;
     glfwGetFramebufferSize(m_window, &width, &height);
@@ -207,12 +213,6 @@ void GlfwHost::deinitializeRendering()
 
     if (m_renderThread.joinable())
         m_renderThread.join();
-}
-
-void GlfwHost::keyCallback(GLFWwindow* window, int key, int, int action, int)
-{
-    if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, GLFW_TRUE);
 }
 
 void GlfwHost::framebufferSizeCallback(GLFWwindow* window, int width, int height)

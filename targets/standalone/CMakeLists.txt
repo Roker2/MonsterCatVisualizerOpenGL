@@ -4,5 +4,7 @@
 add_executable(MonsterCatVisualizerApp main.cpp)
 
 target_link_libraries(MonsterCatVisualizerApp
-    PRIVATE MonsterCatVisualizerOpenGL
+    PRIVATE
+        MonsterCatVisualizerOpenGL
+        glfw
 )
