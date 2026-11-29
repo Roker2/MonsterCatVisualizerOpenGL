@@ -6,6 +6,7 @@ add_executable(MonsterCatVisualizerScreensaver WIN32
     commandLineParser.cpp
     nativeWindow.cpp
     screensaver.cpp
+    settingsStorage.cpp
 )
 
 target_compile_definitions(MonsterCatVisualizerScreensaver
@@ -20,6 +21,7 @@ target_link_libraries(MonsterCatVisualizerScreensaver
         glfw
         user32
         gdi32
+        advapi32
 )
 
 set_target_properties(MonsterCatVisualizerScreensaver

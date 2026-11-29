@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 #include "primitives/color.h"
@@ -22,6 +23,26 @@ struct VisualizerSettings
     static constexpr MinMaxU32 musicBarsCountRange{16u, 128u};
     static constexpr MinMaxU32 panelSizePercentRange{10u, 100u};
     static constexpr MinMaxU32 elementWidthScalePercentRange{10u, 100u};
+
+    static constexpr std::array<ColorRGB, 6> cloudsThemeColorPalette
+    {{
+        {180u, 180u, 180u},
+        {180u, 160u, 200u},
+        {140u, 170u, 200u},
+        {140u, 180u, 170u},
+        {200u, 180u, 150u},
+        {200u, 150u, 160u}
+    }};
+
+    static constexpr std::array<ColorRGB, 6> musicBarsColorPalette
+    {{
+        {190u, 50u, 80u},
+        {136u, 96u, 174u},
+        {80u, 126u, 190u},
+        {68u, 158u, 146u},
+        {190u, 144u, 72u},
+        {180u, 180u, 180u}
+    }};
 
     struct DensitySettings
     {

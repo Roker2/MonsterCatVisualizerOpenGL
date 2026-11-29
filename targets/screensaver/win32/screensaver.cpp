@@ -11,6 +11,7 @@
 #include "host/glfwHost.h"
 #include "screensaver.h"
 #include "nativeWindow.h"
+#include "settingsStorage.h"
 
 namespace
 {
@@ -149,7 +150,7 @@ int runScreensaver()
     monsterCatVisualizerOpenGL::host::GlfwHost host;
 
     return host.run(
-        monsterCatVisualizer::models::VisualizerConfig::getDefaults(),
+        SettingsStorage::load().toConfig(),
         [&parent]()
         {
             // TODO: implement solution for several monitors
@@ -182,7 +183,7 @@ int runPreview(HWND parent)
     monsterCatVisualizerOpenGL::host::GlfwHost host;
 
     return host.run(
-        monsterCatVisualizer::models::VisualizerConfig::getDefaults(),
+        SettingsStorage::load().toConfig(),
         createWindow,
         [parent](GLFWwindow* window)
         {
