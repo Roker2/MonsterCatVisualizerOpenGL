@@ -40,6 +40,9 @@ void MusicBarRenderObject::initialize(std::int32_t /* viewportWidth */,
 
     const std::vector<std::string> uniformNames
     {
+        uniformTime,
+        uniformStartTime,
+        uniformFadeIn,
         uniformCount,
         uniformColor,
         uniformPanelCenterOffset,
@@ -78,19 +81,25 @@ void MusicBarRenderObject::clear()
     m_visualHandler.clear();
 }
 
-void MusicBarRenderObject::render(const RenderFrameContext& /* frame */)
+void MusicBarRenderObject::render(const RenderFrameContext& frame)
 {
     if (!isInitialized())
         return;
 
+    if (!m_startTime)
+        m_startTime = frame.timeSeconds;
+
     const auto musicBarsState = m_musicBarsState->get();
 
     m_visualHandler.prepareRendering(
+        VisualHandler::UniformPair<GLfloat>{uniformTime, static_cast<GLfloat>(frame.timeSeconds)},
+        VisualHandler::UniformPair<GLfloat>{uniformStartTime, static_cast<GLfloat>(*m_startTime)},
+        VisualHandler::UniformPair<GLfloat>{uniformFadeIn, static_cast<GLfloat>(musicBarsState.fadeInSeconds)},
         VisualHandler::UniformPair<GLint>{uniformCount, m_visualHandler.getRenderedCount()},
         VisualHandler::UniformPair<ColorRGBA>{uniformColor, musicBarsState.color},
         VisualHandler::UniformPair<Vector2>{uniformPanelCenterOffset, musicBarsState.panelCenterOffset},
         VisualHandler::UniformPair<Vector2>{uniformPanelSize, musicBarsState.panelSize},
-        VisualHandler::UniformPair<float>{uniformElementWidthScale, musicBarsState.elementWidthScale});
+        VisualHandler::UniformPair<GLfloat>{uniformElementWidthScale, musicBarsState.elementWidthScale});
 
     glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, m_visualHandler.getRenderedCount());
 }

@@ -138,6 +138,7 @@ struct AnimationFactory
         static constexpr auto sourceMusicBarsState = monsterCatVisualizer::utils::MusicBarsState::StateDescriptor
         {
             ColorRGBA{190u, 50u, 80u, 1.0f}, // color
+            3.0, // fadeInSeconds
             Vector2{}, // panelCenterOffset
             Vector2{0.5f, 0.5f}, // panelSize
             0.7f // elementWidthScale

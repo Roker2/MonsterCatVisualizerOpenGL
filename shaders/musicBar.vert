@@ -2,6 +2,11 @@
 
 layout(location = 0) in float aHeight;
 
+flat out float fragFadeFactor;
+
+uniform float uTime;
+uniform float uStartTime;
+uniform float uFadeIn;
 uniform int uCount;
 uniform vec2 uPanelCenterOffset;
 uniform vec2 uPanelSize;
@@ -43,10 +48,23 @@ vec2 calculateCornerOffsetLS()
     return corner * barSizeLS * 0.5;
 }
 
+float calculateFadeFactor(float age)
+{
+    float fadeInFactor = smoothstep(
+        0.0,
+        uFadeIn,
+        age);
+
+    return fadeInFactor;
+}
+
 void main()
 {
+    float age = uTime - uStartTime;
     vec2 cornerOffsetLS = calculateCornerOffsetLS();
     vec2 positionLS = calculatePositionLS();
     vec2 positionNDC = convertNVStoNDC(convertLStoNVS(positionLS + cornerOffsetLS));
     gl_Position = vec4(positionNDC, 0.0, 1.0);
+
+    fragFadeFactor = calculateFadeFactor(age);
 }

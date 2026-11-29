@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 #include "utils/musicBarsState.h"
 #include "models/simpleContainer.h"
@@ -19,7 +20,7 @@ public:
     using ColorRGBA = monsterCatVisualizer::primitives::ColorRGBA<>;
     using Vector2 = monsterCatVisualizer::primitives::Vector2<>;
     using MusicBarsStatePtr = std::shared_ptr<monsterCatVisualizer::utils::MusicBarsState>;
-    
+
     using DataModel = float;
     using DataModelGpu = float;
 
@@ -27,6 +28,9 @@ public:
     using Storage = monsterCatVisualizer::models::SimpleContainer<DataModel>;
     using StoragePtr = std::shared_ptr<Storage>;
 
+    static constexpr char uniformTime[] = "uTime";
+    static constexpr char uniformStartTime[] = "uStartTime";
+    static constexpr char uniformFadeIn[] = "uFadeIn";
     static constexpr char uniformCount[] = "uCount";
     static constexpr char uniformColor[] = "uColor";
     static constexpr char uniformPanelCenterOffset[] = "uPanelCenterOffset";
@@ -52,6 +56,7 @@ private:
     StoragePtr m_storagePtr;
     std::vector<DataModelGpu> m_storageGpu;
     VisualHandler m_visualHandler;
+    std::optional<double> m_startTime;
     bool m_initialized{};
 };
 
