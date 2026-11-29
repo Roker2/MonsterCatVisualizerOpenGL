@@ -8,41 +8,30 @@
 #include <memory>
 #include <thread>
 
-#include "utils/animationClock.h"
-#include "utils/viewportState.h"
-#include "utils/animationFactory.h"
-#include "animation/animationOrchestrator.h"
-#include "models/visualizerConfig.h"
-
-struct GLFWwindow;
+#include "host/scene.h"
+#include "host/renderTarget.h"
 
 namespace monsterCatVisualizerOpenGL::host
 {
 
 /**
- * Owns the GLFW window and a dedicated OpenGL rendering thread.
+ * Owns the GLFW lifecycle, animation scheduler and dedicated render thread.
  * Construct, run and destroy on the main thread.
  */
 class GlfwHost
 {
 public:
     using VisualizerConfig = monsterCatVisualizer::models::VisualizerConfig;
+    using TaskScheduler = Scene::TaskScheduler;
+    using TaskSchedulerPtr = Scene::TaskSchedulerPtr;
+    using AnimationClock = Scene::AnimationClock;
+    using AnimationClockPtr = Scene::AnimationClockPtr;
+    using ViewportState = Scene::ViewportState;
+    using ViewportStatePtr = Scene::ViewportStatePtr;
+    using RenderObjectCreationStorage = Scene::RenderObjectCreationStorage;
 
-    using TaskScheduler = monsterCatVisualizer::utils::TaskScheduler;
-    using TaskSchedulerPtr = std::shared_ptr<TaskScheduler>;
-    using AnimationClock = monsterCatVisualizer::utils::AnimationClock;
-    using AnimationClockPtr = std::shared_ptr<AnimationClock>;
-    using ViewportState = monsterCatVisualizer::utils::ViewportState;
-    using ViewportSize = ViewportState::ViewportSize;
-    using ViewportStatePtr = std::shared_ptr<ViewportState>;
-
-    using AnimationOrchestrator = monsterCatVisualizer::animation::AnimationOrchestrator;
-    using AnimationOrchestratorPtr = std::unique_ptr<AnimationOrchestrator>;
-    using RenderObjectCreationFunc = utils::AnimationFactory::RenderObjectCreationFunc;
-    using RenderObjectCreationStorage = std::vector<RenderObjectCreationFunc>;
-
-    using CreateWindowFunc = std::function<GLFWwindow*()>;
-    using ConfigureWindowFunc = std::function<void(GLFWwindow*)>;
+    using CreateWindowFunc = RenderTarget::CreateWindowFunc;
+    using ConfigureWindowFunc = RenderTarget::ConfigureWindowFunc;
     using UpdateWindowFunc = std::function<void(GLFWwindow*)>;
 
     GlfwHost() = default;
@@ -57,8 +46,6 @@ public:
         const UpdateWindowFunc& updateWindow = {});
 
 private:
-    static void framebufferSizeCallback(GLFWwindow* window, int width, int height);
-
     void initializeBasicModels(double animationSpeedMultiplier);
     void deinitializeBasicModels();
 
@@ -71,11 +58,8 @@ private:
 
     void initializeRendering(RenderObjectCreationStorage&& renderObjectCreationStorage);
     void deinitializeRendering();
-
-    void setFramebufferSize(int width, int height);
     void renderLoop(RenderObjectCreationStorage&& renderObjectCreationStorage) noexcept;
 
-    GLFWwindow* m_window{};
     bool m_glfwInitialized{};
     std::thread m_renderThread;
     std::atomic<bool> m_stop{false};
@@ -85,7 +69,8 @@ private:
     AnimationClockPtr m_animationClock;
     ViewportStatePtr m_viewportState;
 
-    AnimationOrchestratorPtr m_animationOrchestrator;
+    std::unique_ptr<Scene> m_scene;
+    std::unique_ptr<RenderTarget> m_renderTarget;
 };
 
 } // namespace monsterCatVisualizerOpenGL::host

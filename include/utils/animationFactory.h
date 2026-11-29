@@ -6,6 +6,7 @@
 #include <memory>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "animation/cloudsAnimator.h"
 #include "animation/linesAnimator.h"
@@ -29,6 +30,7 @@ struct AnimationFactory
 
     using AnimatorCreationFunc = std::function<IAnimatorPtr()>;
     using RenderObjectCreationFunc = std::function<IRenderObjectPtr()>;
+    using RenderObjectCreationStorage = std::vector<RenderObjectCreationFunc>;
 
     template <typename Desc>
     struct AnimationFactoryDescriptor
