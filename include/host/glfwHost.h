@@ -28,7 +28,7 @@ public:
     using AnimationClockPtr = Scene::AnimationClockPtr;
     using ViewportState = Scene::ViewportState;
     using ViewportStatePtr = Scene::ViewportStatePtr;
-    using RenderObjectCreationStorage = Scene::RenderObjectCreationStorage;
+    using RenderObjectCreationLayersStorage = Scene::RenderObjectCreationLayersStorage;
 
     using CreateWindowFunc = RenderTarget::CreateWindowFunc;
     using ConfigureWindowFunc = RenderTarget::ConfigureWindowFunc;
@@ -53,12 +53,12 @@ private:
         const ConfigureWindowFunc& configureWindow);
     void deinitializeGLFW();
 
-    RenderObjectCreationStorage initializeAnimation(const VisualizerConfig& config);
+    RenderObjectCreationLayersStorage initializeAnimation(const VisualizerConfig& config);
     void deinitializeAnimation();
 
-    void initializeRendering(RenderObjectCreationStorage&& renderObjectCreationStorage);
+    void initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage);
     void deinitializeRendering();
-    void renderLoop(RenderObjectCreationStorage&& renderObjectCreationStorage) noexcept;
+    void renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage) noexcept;
 
     bool m_glfwInitialized{};
     std::thread m_renderThread;

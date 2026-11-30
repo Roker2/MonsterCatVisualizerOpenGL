@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: MIT
 
+#include "host/scene.h"
+
 #include <stdexcept>
 #include <tuple>
 #include <utility>
-
-#include "host/scene.h"
 
 namespace
 {
 
 template <typename Desc,
-    typename AnimationOrchestrator, typename RenderObjectCreationStorage,
+    typename AnimationOrchestrator, typename RenderObjectCreationLayersStorage,
     typename AnimatorTuple, typename RenderObjectTuple>
 void create(AnimationOrchestrator& animationOrchestrator,
-    RenderObjectCreationStorage& renderObjectCreationStorage,
+    RenderObjectCreationLayersStorage& renderObjectCreationLayersStorage,
+    monsterCatVisualizerOpenGL::utils::RenderLayer renderLayer,
     double updateIntervalSeconds,
     AnimatorTuple&& animatorTuple,
     RenderObjectTuple&& renderObjectTuple)
@@ -26,6 +27,7 @@ void create(AnimationOrchestrator& animationOrchestrator,
             std::forward<RenderObjectTuple>(renderObjectTuple));
 
     animationOrchestrator.addAnimator(animatorCreationFunc(), updateIntervalSeconds);
+    auto& renderObjectCreationStorage = renderObjectCreationLayersStorage.storage.at(static_cast<std::size_t>(renderLayer));
     renderObjectCreationStorage.emplace_back(std::move(renderObjectCreationFunc));
 }
 
@@ -45,7 +47,7 @@ Scene::Scene(AnimationClockPtr animationClock,
         throw std::invalid_argument("Scene: empty viewport state");
 }
 
-Scene::RenderObjectCreationStorage Scene::initializeAnimation(
+Scene::RenderObjectCreationLayersStorage Scene::initializeAnimation(
     const VisualizerConfig& config, TaskSchedulerPtr taskScheduler)
 {
     using CloudsDescriptor = utils::AnimationFactory::CloudsDescriptor;
@@ -59,14 +61,15 @@ Scene::RenderObjectCreationStorage Scene::initializeAnimation(
     m_animationOrchestrator = std::make_unique<AnimationOrchestrator>(
         taskScheduler, m_animationClock, m_viewportState);
 
-    RenderObjectCreationStorage renderObjectCreationStorage;
+    RenderObjectCreationLayersStorage renderObjectCreationLayersStorage;
 
     if (config.clouds.enabled)
     {
         auto themeColorState = std::make_shared<monsterCatVisualizer::utils::ThemeColorState>();
         themeColorState->setColor(config.clouds.themeColor);
         create<CloudsDescriptor>(
-            *m_animationOrchestrator, renderObjectCreationStorage,
+            *m_animationOrchestrator, renderObjectCreationLayersStorage,
+            utils::RenderLayer::Background,
             config.clouds.updateIntervalSeconds,
             std::make_tuple(themeColorState, config.clouds.generation),
             std::make_tuple(themeColorState, config.clouds.generation.elementsDensity));
@@ -75,7 +78,8 @@ Scene::RenderObjectCreationStorage Scene::initializeAnimation(
     if (config.lines.enabled)
     {
         create<LinesDescriptor>(
-            *m_animationOrchestrator, renderObjectCreationStorage,
+            *m_animationOrchestrator, renderObjectCreationLayersStorage,
+            utils::RenderLayer::Background,
             config.lines.updateIntervalSeconds,
             std::make_tuple(config.lines.generation),
             std::make_tuple(config.lines.generation.elementsDensity));
@@ -84,7 +88,8 @@ Scene::RenderObjectCreationStorage Scene::initializeAnimation(
     if (config.particles.enabled)
     {
         create<ParticlesDescriptor>(
-            *m_animationOrchestrator, renderObjectCreationStorage,
+            *m_animationOrchestrator, renderObjectCreationLayersStorage,
+            utils::RenderLayer::Background,
             config.particles.updateIntervalSeconds,
             std::make_tuple(config.particles.generation),
             std::make_tuple(config.particles.generation.elementsDensity));
@@ -95,13 +100,14 @@ Scene::RenderObjectCreationStorage Scene::initializeAnimation(
         auto musicBarsState = std::make_shared<monsterCatVisualizer::utils::MusicBarsState>();
         musicBarsState->set(config.musicBars.state);
         create<MusicBarsDescriptor>(
-            *m_animationOrchestrator, renderObjectCreationStorage,
+            *m_animationOrchestrator, renderObjectCreationLayersStorage,
+            utils::RenderLayer::Overlay,
             config.musicBars.updateIntervalSeconds,
             std::make_tuple(musicBarsState, config.musicBars.count),
             std::make_tuple(musicBarsState));
     }
 
-    return renderObjectCreationStorage;
+    return renderObjectCreationLayersStorage;
 }
 
 } // namespace monsterCatVisualizerOpenGL::host

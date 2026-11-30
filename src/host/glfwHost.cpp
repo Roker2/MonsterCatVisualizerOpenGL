@@ -50,8 +50,8 @@ int GlfwHost::run(const VisualizerConfig& config,
     initializeBasicModels(config.animationSpeedMultiplier);
     initializeGLFW(createWindow, configureWindow);
 
-    auto renderObjectCreationStorage = initializeAnimation(config);
-    initializeRendering(std::move(renderObjectCreationStorage));
+    auto renderObjectCreationLayersStorage = initializeAnimation(config);
+    initializeRendering(std::move(renderObjectCreationLayersStorage));
 
     const auto window = m_renderTarget->getWindow();
     while (!glfwWindowShouldClose(window) &&
@@ -132,7 +132,7 @@ void GlfwHost::deinitializeGLFW()
         glfwTerminate();
 }
 
-GlfwHost::RenderObjectCreationStorage GlfwHost::initializeAnimation(
+GlfwHost::RenderObjectCreationLayersStorage GlfwHost::initializeAnimation(
     const VisualizerConfig& config)
 {
     m_scene = std::make_unique<Scene>(m_animationClock, m_viewportState);
@@ -144,14 +144,14 @@ void GlfwHost::deinitializeAnimation()
     m_scene.reset();
 }
 
-void GlfwHost::initializeRendering(RenderObjectCreationStorage&& renderObjectCreationStorage)
+void GlfwHost::initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage)
 {
     // The new context is not current on the main thread.
     // Only renderLoop() makes it current and calls OpenGL.
     m_renderThread = std::thread(
         &GlfwHost::renderLoop,
         this,
-        std::move(renderObjectCreationStorage));
+        std::move(renderObjectCreationLayersStorage));
 }
 
 void GlfwHost::deinitializeRendering()
@@ -162,11 +162,11 @@ void GlfwHost::deinitializeRendering()
         m_renderThread.join();
 }
 
-void GlfwHost::renderLoop(RenderObjectCreationStorage&& renderObjectCreationStorage) noexcept
+void GlfwHost::renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage) noexcept
 {
     try
     {
-        m_renderTarget->initializeRendering(std::move(renderObjectCreationStorage));
+        m_renderTarget->initializeRendering(std::move(renderObjectCreationLayersStorage));
 
 #ifdef MCV_ENABLE_PROFILING
         utils::FpsCounter fpsCounter;

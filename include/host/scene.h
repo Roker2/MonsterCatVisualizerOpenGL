@@ -25,7 +25,7 @@ public:
     using ViewportState = monsterCatVisualizer::utils::ViewportState;
     using ViewportStatePtr = std::shared_ptr<ViewportState>;
     using AnimationOrchestrator = monsterCatVisualizer::animation::AnimationOrchestrator;
-    using RenderObjectCreationStorage = utils::AnimationFactory::RenderObjectCreationStorage;
+    using RenderObjectCreationLayersStorage = utils::AnimationFactory::RenderObjectCreationLayersStorage;
 
     explicit Scene(AnimationClockPtr animationClock,
         ViewportStatePtr viewportState);
@@ -34,7 +34,7 @@ public:
     Scene& operator=(const Scene&) = delete;
 
     /** Initialize once, after the initial viewport size is known. */
-    RenderObjectCreationStorage initializeAnimation(const VisualizerConfig& config,
+    RenderObjectCreationLayersStorage initializeAnimation(const VisualizerConfig& config,
         TaskSchedulerPtr taskScheduler);
 
 private:

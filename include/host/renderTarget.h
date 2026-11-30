@@ -27,7 +27,7 @@ public:
     using ViewportStatePtr = std::shared_ptr<ViewportState>;
     using ViewportSize = ViewportState::ViewportSize;
     using TimeSample = monsterCatVisualizer::utils::AnimationClock::TimeSample;
-    using RenderObjectCreationStorage = utils::AnimationFactory::RenderObjectCreationStorage;
+    using RenderObjectCreationLayersStorage = utils::AnimationFactory::RenderObjectCreationLayersStorage;
     using CreateWindowFunc = std::function<GLFWwindow*()>;
     using ConfigureWindowFunc = std::function<void(GLFWwindow*)>;
 
@@ -41,7 +41,7 @@ public:
     void initializeWindow(const CreateWindowFunc& createWindow,
         const ConfigureWindowFunc& configureWindow);
 
-    void initializeRendering(RenderObjectCreationStorage&& renderObjectCreationStorage);
+    void initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage);
     void deinitializeRendering() noexcept;
 
     /** Returns true if a frame was rendered and presented. */

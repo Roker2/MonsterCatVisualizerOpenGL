@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+#include "host/renderTarget.h"
+
 #include <stdexcept>
 #include <utility>
 
@@ -8,7 +10,6 @@
 #include <GLFW/glfw3.h>
 
 #include "utils/mathUtils.h"
-#include "host/renderTarget.h"
 
 namespace monsterCatVisualizerOpenGL::host
 {
@@ -49,7 +50,7 @@ void RenderTarget::initializeWindow(const CreateWindowFunc& createWindow,
     setFramebufferSize(width, height);
 }
 
-void RenderTarget::initializeRendering(RenderObjectCreationStorage&& renderObjectCreationStorage)
+void RenderTarget::initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage)
 {
     if (!m_window || m_renderer)
         throw std::logic_error("RenderTarget: invalid rendering initialization");
@@ -70,11 +71,18 @@ void RenderTarget::initializeRendering(RenderObjectCreationStorage&& renderObjec
     m_renderer = std::make_unique<rendering::OpenGLRenderer>();
     m_renderer->initialize();
 
-    for (const auto& renderObjectCreationFunc : renderObjectCreationStorage)
+    for (std::size_t index = 0; index < static_cast<std::size_t>(utils::RenderLayer::Count); ++index)
     {
-        m_renderer->addRenderObject(renderObjectCreationFunc());
+        const auto renderLayer = static_cast<utils::RenderLayer>(index);
+        auto& renderObjectCreationStorage = renderObjectCreationLayersStorage.storage[index];
+
+        for (const auto& renderObjectCreationFunc : renderObjectCreationStorage)
+        {
+            m_renderer->addRenderObject(renderObjectCreationFunc(), renderLayer);
+        }
+
+        renderObjectCreationStorage.clear();
     }
-    renderObjectCreationStorage.clear();
 
     m_previousSize = {-1, -1};
 }
@@ -111,7 +119,11 @@ bool RenderTarget::renderFrame(const TimeSample& timeSample)
         monsterCatVisualizer::utils::SpatialMathUtils::viewportToRatio(
             currentSize.width, currentSize.height)
     };
-    m_renderer->render(frame);
+
+    m_renderer->clearFrame();
+    m_renderer->renderLayer(frame, utils::RenderLayer::Background);
+    m_renderer->renderLayer(frame, utils::RenderLayer::Overlay);
+
     glfwSwapBuffers(m_window);
     return true;
 }

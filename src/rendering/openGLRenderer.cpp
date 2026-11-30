@@ -27,11 +27,16 @@ void OpenGLRenderer::resize(std::int32_t viewportWidth, std::int32_t viewportHei
     glViewport(0, 0, viewportWidth, viewportHeight);
 }
 
-void OpenGLRenderer::render(const RenderFrameContext& frame)
+void OpenGLRenderer::clearFrame()
 {
     glClear(GL_COLOR_BUFFER_BIT);
+}
 
-    for (const auto& object : m_renderObjects)
+void OpenGLRenderer::renderLayer(const RenderFrameContext& frame,
+    utils::RenderLayer renderLayer)
+{
+    const auto& renderObjects = m_renderObjects.at(static_cast<std::size_t>(renderLayer));
+    for (const auto& object : renderObjects)
     {
         if (!object->isInitialized())
             object->initialize(frame.viewportWidth, frame.viewportHeight);
@@ -41,17 +46,20 @@ void OpenGLRenderer::render(const RenderFrameContext& frame)
     }
 }
 
-void OpenGLRenderer::addRenderObject(std::unique_ptr<IRenderObject>&& renderObject)
+void OpenGLRenderer::addRenderObject(IRenderObjectPtr&& renderObject,
+    utils::RenderLayer renderLayer)
 {
     if (!renderObject)
         throw std::invalid_argument("OpenGLRenderer: empty render object");
 
-    m_renderObjects.push_back(std::move(renderObject));
+    auto& renderObjects = m_renderObjects.at(static_cast<std::size_t>(renderLayer));
+    renderObjects.emplace_back(std::move(renderObject));
 }
 
 void OpenGLRenderer::removeAllRenderObjects()
 {
-    m_renderObjects.clear();
+    for (auto& renderObjects : m_renderObjects)
+        renderObjects.clear();
 }
 
 } // namespace monsterCatVisualizerOpenGL::rendering

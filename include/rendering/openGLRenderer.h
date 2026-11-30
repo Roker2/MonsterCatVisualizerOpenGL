@@ -2,9 +2,12 @@
 
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <memory>
 #include <vector>
 
+#include "utils/renderLayer.h"
 #include "rendering/iRenderObject.h"
 
 namespace monsterCatVisualizerOpenGL::rendering
@@ -16,6 +19,11 @@ namespace monsterCatVisualizerOpenGL::rendering
 class OpenGLRenderer
 {
 public:
+    using IRenderObjectPtr = std::unique_ptr<IRenderObject>;
+    using RenderObjectContainer = std::vector<IRenderObjectPtr>;
+    using Storage = std::array<RenderObjectContainer,
+        static_cast<std::size_t>(utils::RenderLayer::Count)>;
+
     OpenGLRenderer() = default;
 
     OpenGLRenderer(const OpenGLRenderer&) = delete;
@@ -23,15 +31,16 @@ public:
 
     void initialize();
     void resize(std::int32_t viewportWidth, std::int32_t viewportHeight);
-    void render(const RenderFrameContext& frame);
+    void clearFrame();
+    void renderLayer(const RenderFrameContext& frame, utils::RenderLayer renderLayer);
 
-    /** Takes ownership and initializes the object on the render thread. */
-    void addRenderObject(std::unique_ptr<IRenderObject>&& renderObject);
+    void addRenderObject(IRenderObjectPtr&& renderObject,
+        utils::RenderLayer renderLayer);
 
     void removeAllRenderObjects();
 
 private:
-    std::vector<std::unique_ptr<IRenderObject>> m_renderObjects;
+    Storage m_renderObjects;
 };
 
 } // namespace monsterCatVisualizerOpenGL::rendering

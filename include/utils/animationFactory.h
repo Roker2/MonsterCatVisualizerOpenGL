@@ -2,12 +2,15 @@
 
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <tuple>
 #include <utility>
 #include <vector>
 
+#include "utils/renderLayer.h"
 #include "animation/cloudsAnimator.h"
 #include "animation/linesAnimator.h"
 #include "animation/musicBarsAnimator.h"
@@ -30,7 +33,15 @@ struct AnimationFactory
 
     using AnimatorCreationFunc = std::function<IAnimatorPtr()>;
     using RenderObjectCreationFunc = std::function<IRenderObjectPtr()>;
-    using RenderObjectCreationStorage = std::vector<RenderObjectCreationFunc>;
+
+    struct RenderObjectCreationLayersStorage
+    {
+        using FuncContainer = std::vector<RenderObjectCreationFunc>;
+        using Storage = std::array<FuncContainer,
+            static_cast<std::size_t>(RenderLayer::Count)>;
+
+        Storage storage{};
+    };
 
     template <typename Desc>
     struct AnimationFactoryDescriptor
