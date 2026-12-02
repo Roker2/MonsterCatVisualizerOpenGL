@@ -67,7 +67,6 @@ private:
 
     TaskSchedulerPtr m_taskScheduler;
     AnimationClockPtr m_animationClock;
-    ViewportStatePtr m_viewportState;
 
     std::unique_ptr<Scene> m_scene;
     std::unique_ptr<RenderTarget> m_renderTarget;

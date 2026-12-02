@@ -55,9 +55,7 @@ void RenderTarget::initializeRendering(RenderObjectCreationLayersStorage&& rende
     if (!m_window || m_renderer)
         throw std::logic_error("RenderTarget: invalid rendering initialization");
 
-    glfwMakeContextCurrent(m_window);
-    if (glfwGetCurrentContext() != m_window)
-        throw std::runtime_error("RenderTarget: could not make OpenGL context current");
+    makeContextCurrent();
 
     if (gladLoadGL(glfwGetProcAddress) == 0)
         throw std::runtime_error("RenderTarget: could not initialize GLAD");
@@ -87,10 +85,16 @@ void RenderTarget::initializeRendering(RenderObjectCreationLayersStorage&& rende
     m_previousSize = {-1, -1};
 }
 
-void RenderTarget::deinitializeRendering() noexcept
+void RenderTarget::deinitializeRendering()
 {
-    m_renderer.reset();
-    glfwMakeContextCurrent(nullptr);
+    if (m_renderer)
+    {
+        makeContextCurrent();
+        m_renderer.reset();
+    }
+
+    if (m_window && glfwGetCurrentContext() == m_window)
+        glfwMakeContextCurrent(nullptr);
 }
 
 bool RenderTarget::renderFrame(const TimeSample& timeSample)
@@ -120,12 +124,26 @@ bool RenderTarget::renderFrame(const TimeSample& timeSample)
             currentSize.width, currentSize.height)
     };
 
+    makeContextCurrent();
+
     m_renderer->clearFrame();
     m_renderer->renderLayer(frame, utils::RenderLayer::Background);
     m_renderer->renderLayer(frame, utils::RenderLayer::Overlay);
 
     glfwSwapBuffers(m_window);
     return true;
+}
+
+void RenderTarget::makeContextCurrent()
+{
+    if (glfwGetCurrentContext() == m_window)
+        return;
+
+    glfwMakeContextCurrent(m_window);
+
+    if (glfwGetCurrentContext() != m_window)
+        throw std::runtime_error(
+            "RenderTarget: could not make OpenGL context current");
 }
 
 void RenderTarget::framebufferSizeCallback(GLFWwindow* window, int width, int height)

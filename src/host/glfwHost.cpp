@@ -87,14 +87,12 @@ void GlfwHost::initializeBasicModels(double animationSpeedMultiplier)
             threadsCountValidator.max));
     m_animationClock = std::make_shared<AnimationClock>();
     m_animationClock->setSpeedMultiplier(animationSpeedMultiplier);
-    m_viewportState = std::make_shared<ViewportState>();
 }
 
 void GlfwHost::deinitializeBasicModels()
 {
     m_taskScheduler.reset();
     m_animationClock.reset();
-    m_viewportState.reset();
 }
 
 void GlfwHost::initializeGLFW(const CreateWindowFunc& createWindow,
@@ -188,6 +186,8 @@ void GlfwHost::renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreati
                 std::this_thread::sleep_for(std::chrono::duration<double>(sleepTimeoutSeconds));
             }
         }
+
+        m_renderTarget->deinitializeRendering();
     }
     catch (...)
     {
@@ -196,8 +196,6 @@ void GlfwHost::renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreati
         // Wake the main thread if it is waiting for events.
         glfwPostEmptyEvent();
     }
-
-    m_renderTarget->deinitializeRendering();
 }
 
 } // namespace monsterCatVisualizerOpenGL::host

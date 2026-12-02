@@ -42,12 +42,14 @@ public:
         const ConfigureWindowFunc& configureWindow);
 
     void initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage);
-    void deinitializeRendering() noexcept;
+    void deinitializeRendering();
 
     /** Returns true if a frame was rendered and presented. */
     bool renderFrame(const TimeSample& timeSample);
 
 private:
+    void makeContextCurrent();
+
     static void framebufferSizeCallback(GLFWwindow* window, int width, int height);
     void setFramebufferSize(int width, int height);
 
