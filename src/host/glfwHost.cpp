@@ -3,6 +3,7 @@
 #include "host/glfwHost.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <chrono>
 #include <iostream>
 #include <stdexcept>
@@ -37,7 +38,8 @@ namespace monsterCatVisualizerOpenGL::host
 GlfwHost::~GlfwHost()
 {
     deinitializeRendering();
-    deinitializeAnimation();
+    deinitializeScenes();
+    deinitializeRenderTargets();
     deinitializeGLFW();
     deinitializeBasicModels();
 }
@@ -47,22 +49,95 @@ int GlfwHost::run(const VisualizerConfig& config,
     const ConfigureWindowFunc& configureWindow,
     const UpdateWindowFunc& updateWindow)
 {
-    initializeBasicModels(config.animationSpeedMultiplier);
-    initializeGLFW(createWindow, configureWindow);
-
-    auto renderObjectCreationLayersStorage = initializeAnimation(config);
-    initializeRendering(std::move(renderObjectCreationLayersStorage));
-
-    const auto window = m_renderTarget->getWindow();
-    while (!glfwWindowShouldClose(window) &&
-        !m_stop.load(std::memory_order_relaxed))
+    const std::vector<WindowDescriptor> windows =
     {
-        if (updateWindow)
+        {createWindow, configureWindow, updateWindow}
+    };
+    return run(config, windows);
+}
+
+int GlfwHost::run(const VisualizerConfig& config,
+    const std::vector<WindowDescriptor>& windowDescriptors)
+{
+    if (windowDescriptors.empty())
+        throw std::runtime_error("GlfwHost: run requires at least one window");
+
+    // TODO: remove
+    if (config.visualizerMode != VisualizerMode::Independent)
+        throw std::invalid_argument(
+            "GlfwHost: unsupported visualizer mode");
+
+    initializeBasicModels(config.animationSpeedMultiplier);
+    initializeGLFW();
+
+    std::vector<ViewportStatePtr> viewportStates;
+    for (const auto& windowDescriptor : windowDescriptors)
+    {
+        auto viewportState = std::make_shared<ViewportState>();
+        viewportStates.emplace_back(viewportState);
+
+        initializeRenderTarget(viewportState, windowDescriptor.createWindow, windowDescriptor.configureWindow);
+    }
+
+    RenderInitializationContext renderInitializationContext
+    {
+        config.visualizerMode, {}
+    };
+
+    switch (renderInitializationContext.visualizerMode)
+    {
+        case VisualizerMode::Independent:
         {
-            updateWindow(window);
+            for (std::size_t index = 0; index < windowDescriptors.size(); ++index)
+            {
+                renderInitializationContext.storage.emplace_back(
+                    initializeScene(viewportStates[index], config));
+            }
+            break;
+        }
+        case VisualizerMode::Duplicate:
+        {
+            // TODO: impl later
+            break;
+        }
+        case VisualizerMode::Span:
+        {
+            // TODO: impl later
+            break;
+        }
+    }
+
+    initializeRendering(std::move(renderInitializationContext));
+
+    while (!m_stop.load(std::memory_order_relaxed))
+    {
+        bool shouldClose = false;
+        for (std::size_t index = 0; index < windowDescriptors.size(); ++index)
+        {
+            const auto& windowDescriptor = windowDescriptors[index];
+            auto* window = m_renderTargets[index]->getWindow();
 
             if (glfwWindowShouldClose(window))
+            {
+                shouldClose = true;
                 break;
+            }
+
+            if (windowDescriptor.updateWindow)
+            {
+                windowDescriptor.updateWindow(window);
+            }
+
+            if (glfwWindowShouldClose(window))
+            {
+                shouldClose = true;
+                break;
+            }
+        }
+
+        if (shouldClose)
+        {
+            break;
         }
 
         // Avoid spinning the main thread while renderLoop() draws continuously.
@@ -70,7 +145,8 @@ int GlfwHost::run(const VisualizerConfig& config,
     }
 
     deinitializeRendering();
-    deinitializeAnimation();
+    deinitializeScenes();
+    deinitializeRenderTargets();
 
     if (m_renderError)
         std::rethrow_exception(m_renderError);
@@ -95,8 +171,7 @@ void GlfwHost::deinitializeBasicModels()
     m_animationClock.reset();
 }
 
-void GlfwHost::initializeGLFW(const CreateWindowFunc& createWindow,
-    const ConfigureWindowFunc& configureWindow)
+void GlfwHost::initializeGLFW()
 {
     glfwSetErrorCallback(errorCallback);
 
@@ -104,7 +179,18 @@ void GlfwHost::initializeGLFW(const CreateWindowFunc& createWindow,
         throw std::runtime_error("GlfwHost: glfwInit failed");
 
     m_glfwInitialized = true;
+}
 
+void GlfwHost::deinitializeGLFW()
+{
+    if (m_glfwInitialized)
+        glfwTerminate();
+}
+
+void GlfwHost::initializeRenderTarget(ViewportStatePtr viewportState,
+    const CreateWindowFunc& createWindow,
+    const ConfigureWindowFunc& configureWindow)
+{
     glfwDefaultWindowHints();
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -118,38 +204,39 @@ void GlfwHost::initializeGLFW(const CreateWindowFunc& createWindow,
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
 
-    m_renderTarget = std::make_unique<RenderTarget>(m_viewportState);
-    m_renderTarget->initializeWindow(createWindow, configureWindow);
+    auto renderTarget = std::make_unique<RenderTarget>(viewportState);
+    renderTarget->initializeWindow(createWindow, configureWindow);
+
+    m_renderTargets.emplace_back(std::move(renderTarget));
 }
 
-void GlfwHost::deinitializeGLFW()
+void GlfwHost::deinitializeRenderTargets()
 {
-    m_renderTarget.reset();
-
-    if (m_glfwInitialized)
-        glfwTerminate();
+    m_renderTargets.clear();
 }
 
-GlfwHost::RenderObjectCreationLayersStorage GlfwHost::initializeAnimation(
+GlfwHost::RenderObjectCreationLayersStorage GlfwHost::initializeScene(
+    ViewportStatePtr viewportState,
     const VisualizerConfig& config)
 {
-    m_scene = std::make_unique<Scene>(m_animationClock, m_viewportState);
-    return m_scene->initializeAnimation(config, m_taskScheduler);
+    auto scene = std::make_unique<Scene>(m_animationClock, viewportState);
+    auto renderObjectCreationLayersStorage = scene->initializeAnimation(config, m_taskScheduler);
+
+    m_scenes.emplace_back(std::move(scene));
+    return renderObjectCreationLayersStorage;
 }
 
-void GlfwHost::deinitializeAnimation()
+void GlfwHost::deinitializeScenes()
 {
-    m_scene.reset();
+    m_scenes.clear();
 }
 
-void GlfwHost::initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage)
+void GlfwHost::initializeRendering(RenderInitializationContext&& renderInitializationContext)
 {
-    // The new context is not current on the main thread.
-    // Only renderLoop() makes it current and calls OpenGL.
     m_renderThread = std::thread(
         &GlfwHost::renderLoop,
         this,
-        std::move(renderObjectCreationLayersStorage));
+        std::move(renderInitializationContext));
 }
 
 void GlfwHost::deinitializeRendering()
@@ -160,11 +247,36 @@ void GlfwHost::deinitializeRendering()
         m_renderThread.join();
 }
 
-void GlfwHost::renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage) noexcept
+void GlfwHost::renderLoop(RenderInitializationContext&& renderInitializationContext) noexcept
 {
     try
     {
-        m_renderTarget->initializeRendering(std::move(renderObjectCreationLayersStorage));
+        switch (renderInitializationContext.visualizerMode)
+        {
+            case VisualizerMode::Independent:
+            {
+                if (renderInitializationContext.storage.size() != m_renderTargets.size())
+                    throw std::runtime_error("GlfwHost: inconsistent render initialization context");
+
+                for (std::size_t index = 0; index < m_renderTargets.size(); ++index)
+                {
+                    const auto& renderTarget = m_renderTargets[index];
+                    renderTarget->initializeRendering(
+                        std::move(renderInitializationContext.storage[index]));
+                }
+                break;
+            }
+            case VisualizerMode::Duplicate:
+            {
+                // TODO: impl later
+                break;
+            }
+            case VisualizerMode::Span:
+            {
+                // TODO: impl later
+                break;
+            }
+        }
 
 #ifdef MCV_ENABLE_PROFILING
         utils::FpsCounter fpsCounter;
@@ -172,7 +284,16 @@ void GlfwHost::renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreati
 
         while (!m_stop.load(std::memory_order_relaxed))
         {
-            if (m_renderTarget->renderFrame(m_animationClock->getTimeSample()))
+            const auto timeSample = m_animationClock->getTimeSample();
+            bool frameRendered = false;
+
+            // TODO: impl Duplicate and Span
+            for (const auto& renderTarget : m_renderTargets)
+            {
+                frameRendered = renderTarget->renderFrame(timeSample) || frameRendered;
+            }
+
+            if (frameRendered)
             {
 #ifdef MCV_ENABLE_PROFILING
                 fpsCounter.frameRendered();
@@ -186,8 +307,6 @@ void GlfwHost::renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreati
                 std::this_thread::sleep_for(std::chrono::duration<double>(sleepTimeoutSeconds));
             }
         }
-
-        m_renderTarget->deinitializeRendering();
     }
     catch (...)
     {
@@ -195,6 +314,19 @@ void GlfwHost::renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreati
         m_stop.store(true, std::memory_order_relaxed);
         // Wake the main thread if it is waiting for events.
         glfwPostEmptyEvent();
+    }
+
+    for (const auto& renderTarget : m_renderTargets)
+    {
+        try
+        {
+            renderTarget->deinitializeRendering();
+        }
+        catch (...)
+        {
+            if (!m_renderError)
+                m_renderError = std::current_exception();
+        }
     }
 }
 

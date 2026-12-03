@@ -7,6 +7,7 @@
 #include <functional>
 #include <memory>
 #include <thread>
+#include <vector>
 
 #include "host/scene.h"
 #include "host/renderTarget.h"
@@ -21,6 +22,7 @@ namespace monsterCatVisualizerOpenGL::host
 class GlfwHost
 {
 public:
+    using VisualizerMode = monsterCatVisualizer::models::VisualizerMode;
     using VisualizerConfig = monsterCatVisualizer::models::VisualizerConfig;
     using TaskScheduler = Scene::TaskScheduler;
     using TaskSchedulerPtr = Scene::TaskSchedulerPtr;
@@ -30,9 +32,21 @@ public:
     using ViewportStatePtr = Scene::ViewportStatePtr;
     using RenderObjectCreationLayersStorage = Scene::RenderObjectCreationLayersStorage;
 
+    using ScenePtr = std::unique_ptr<Scene>;
+    using RenderTargetPtr = std::unique_ptr<RenderTarget>;
+    using SceneStorage = std::vector<ScenePtr>;
+    using RenderTargetStorage = std::vector<RenderTargetPtr>;
+
     using CreateWindowFunc = RenderTarget::CreateWindowFunc;
     using ConfigureWindowFunc = RenderTarget::ConfigureWindowFunc;
     using UpdateWindowFunc = std::function<void(GLFWwindow*)>;
+
+    struct WindowDescriptor
+    {
+        CreateWindowFunc createWindow;
+        ConfigureWindowFunc configureWindow;
+        UpdateWindowFunc updateWindow;
+    };
 
     GlfwHost() = default;
     ~GlfwHost();
@@ -44,21 +58,35 @@ public:
         const CreateWindowFunc& createWindow,
         const ConfigureWindowFunc& configureWindow = {},
         const UpdateWindowFunc& updateWindow = {});
+    int run(const VisualizerConfig& config,
+        const std::vector<WindowDescriptor>& windowDescriptors);
 
 private:
+    struct RenderInitializationContext
+    {
+        using Storage = std::vector<RenderObjectCreationLayersStorage>;
+        VisualizerMode visualizerMode{};
+        Storage storage;
+    };
+
     void initializeBasicModels(double animationSpeedMultiplier);
     void deinitializeBasicModels();
 
-    void initializeGLFW(const CreateWindowFunc& createWindow,
-        const ConfigureWindowFunc& configureWindow);
+    void initializeGLFW();
     void deinitializeGLFW();
 
-    RenderObjectCreationLayersStorage initializeAnimation(const VisualizerConfig& config);
-    void deinitializeAnimation();
+    void initializeRenderTarget(ViewportStatePtr viewportState,
+        const CreateWindowFunc& createWindow,
+        const ConfigureWindowFunc& configureWindow);
+    void deinitializeRenderTargets();
 
-    void initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage);
+    RenderObjectCreationLayersStorage initializeScene(ViewportStatePtr viewportState,
+        const VisualizerConfig& config);
+    void deinitializeScenes();
+
+    void initializeRendering(RenderInitializationContext&& renderInitializationContext);
     void deinitializeRendering();
-    void renderLoop(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage) noexcept;
+    void renderLoop(RenderInitializationContext&& renderInitializationContext) noexcept;
 
     bool m_glfwInitialized{};
     std::thread m_renderThread;
@@ -68,8 +96,8 @@ private:
     TaskSchedulerPtr m_taskScheduler;
     AnimationClockPtr m_animationClock;
 
-    std::unique_ptr<Scene> m_scene;
-    std::unique_ptr<RenderTarget> m_renderTarget;
+    SceneStorage m_scenes;
+    RenderTargetStorage m_renderTargets;
 };
 
 } // namespace monsterCatVisualizerOpenGL::host

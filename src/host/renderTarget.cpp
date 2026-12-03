@@ -106,14 +106,17 @@ bool RenderTarget::renderFrame(const TimeSample& timeSample)
 
     const bool viewportChanged = currentSize.width != m_previousSize.width ||
         currentSize.height != m_previousSize.height;
+
+    if (timeSample.paused && !viewportChanged)
+        return false;
+
+    makeContextCurrent();
+
     if (viewportChanged)
     {
         m_renderer->resize(currentSize.width, currentSize.height);
         m_previousSize = currentSize;
     }
-
-    if (timeSample.paused && !viewportChanged)
-        return false;
 
     const rendering::RenderFrameContext frame
     {
@@ -123,8 +126,6 @@ bool RenderTarget::renderFrame(const TimeSample& timeSample)
         monsterCatVisualizer::utils::SpatialMathUtils::viewportToRatio(
             currentSize.width, currentSize.height)
     };
-
-    makeContextCurrent();
 
     m_renderer->clearFrame();
     m_renderer->renderLayer(frame, utils::RenderLayer::Background);
