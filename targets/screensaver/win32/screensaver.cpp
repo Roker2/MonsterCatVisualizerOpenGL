@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+#include "screensaver.h"
+
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
@@ -9,7 +11,6 @@
 #include <stdexcept>
 
 #include "host/glfwHost.h"
-#include "screensaver.h"
 #include "nativeWindow.h"
 #include "settingsStorage.h"
 
@@ -29,7 +30,7 @@ constexpr int defaultHeight = 720;
 double initialCursorX{};
 double initialCursorY{};
 
-GLFWwindow* createWindow()
+GLFWwindow* createWindow(GLFWwindow* sharedWindow)
 {
     glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
@@ -39,7 +40,7 @@ GLFWwindow* createWindow()
     return glfwCreateWindow(
         defaultWidth, defaultHeight,
         "MonsterCatVisualizer",
-        nullptr, nullptr);
+        nullptr, sharedWindow);
 }
 
 void configureWindow(GLFWwindow* window, HWND parent)
@@ -151,7 +152,7 @@ int runScreensaver()
 
     return host.run(
         SettingsStorage::load().toConfig(),
-        [&parent]()
+        [&parent](GLFWwindow* sharedWindow)
         {
             // TODO: implement solution for several monitors
             POINT cursorPosition{};
@@ -164,7 +165,7 @@ int runScreensaver()
                 MONITOR_DEFAULTTOPRIMARY);
 
             parent.create(monitor);
-            return createWindow();
+            return createWindow(sharedWindow);
         },
         [&parent](GLFWwindow* window)
         {

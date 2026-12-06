@@ -28,12 +28,13 @@ RenderTarget::~RenderTarget()
 }
 
 void RenderTarget::initializeWindow(const CreateWindowFunc& createWindow,
-    const ConfigureWindowFunc& configureWindow)
+    const ConfigureWindowFunc& configureWindow,
+    GLFWwindow* sharedWindow)
 {
     if (m_window)
         throw std::logic_error("RenderTarget: window already initialized");
 
-    m_window = createWindow();
+    m_window = createWindow(sharedWindow);
 
     if (!m_window)
         throw std::runtime_error("RenderTarget: glfwCreateWindow failed");

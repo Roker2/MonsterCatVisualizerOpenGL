@@ -76,7 +76,16 @@ int GlfwHost::run(const VisualizerConfig& config,
         auto viewportState = std::make_shared<ViewportState>();
         viewportStates.emplace_back(viewportState);
 
-        initializeRenderTarget(viewportState, windowDescriptor.createWindow, windowDescriptor.configureWindow);
+        GLFWwindow* sharedWindow =
+            (config.visualizerMode != VisualizerMode::Independent &&
+                !m_renderTargets.empty())
+            ? m_renderTargets.front()->getWindow()
+            : nullptr;
+
+        initializeRenderTarget(viewportState,
+            windowDescriptor.createWindow,
+            windowDescriptor.configureWindow,
+            sharedWindow);
     }
 
     RenderInitializationContext renderInitializationContext
@@ -189,7 +198,8 @@ void GlfwHost::deinitializeGLFW()
 
 void GlfwHost::initializeRenderTarget(ViewportStatePtr viewportState,
     const CreateWindowFunc& createWindow,
-    const ConfigureWindowFunc& configureWindow)
+    const ConfigureWindowFunc& configureWindow,
+    GLFWwindow* sharedWindow)
 {
     glfwDefaultWindowHints();
 
@@ -205,7 +215,7 @@ void GlfwHost::initializeRenderTarget(ViewportStatePtr viewportState,
 #endif
 
     auto renderTarget = std::make_unique<RenderTarget>(viewportState);
-    renderTarget->initializeWindow(createWindow, configureWindow);
+    renderTarget->initializeWindow(createWindow, configureWindow, sharedWindow);
 
     m_renderTargets.emplace_back(std::move(renderTarget));
 }

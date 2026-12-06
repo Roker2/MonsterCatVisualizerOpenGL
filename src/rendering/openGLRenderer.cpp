@@ -2,12 +2,12 @@
 
 #include "rendering/openGLRenderer.h"
 
-#include <glad/gl.h>
-
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <vector>
+
+#include <glad/gl.h>
 
 namespace monsterCatVisualizerOpenGL::rendering
 {

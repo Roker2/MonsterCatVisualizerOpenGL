@@ -77,7 +77,8 @@ private:
 
     void initializeRenderTarget(ViewportStatePtr viewportState,
         const CreateWindowFunc& createWindow,
-        const ConfigureWindowFunc& configureWindow);
+        const ConfigureWindowFunc& configureWindow,
+        GLFWwindow* sharedWindow);
     void deinitializeRenderTargets();
 
     RenderObjectCreationLayersStorage initializeScene(ViewportStatePtr viewportState,

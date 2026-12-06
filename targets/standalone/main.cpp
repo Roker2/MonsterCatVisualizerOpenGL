@@ -16,14 +16,14 @@ int main()
 
         return host.run(
             monsterCatVisualizer::models::VisualizerConfig::getDefaults(),
-            []()
+            [](GLFWwindow* sharedWindow)
             {
                 glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
                 return glfwCreateWindow(
                     1280, 720,
                     "MonsterCatVisualizer",
-                    nullptr, nullptr);
+                    nullptr, sharedWindow);
             },
             [](GLFWwindow* window)
             {

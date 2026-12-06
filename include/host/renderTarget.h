@@ -23,12 +23,12 @@ namespace monsterCatVisualizerOpenGL::host
 class RenderTarget
 {
 public:
+    using ViewportSize = monsterCatVisualizer::utils::ViewportSize;
     using ViewportState = monsterCatVisualizer::utils::ViewportState;
     using ViewportStatePtr = std::shared_ptr<ViewportState>;
-    using ViewportSize = ViewportState::ViewportSize;
     using TimeSample = monsterCatVisualizer::utils::AnimationClock::TimeSample;
     using RenderObjectCreationLayersStorage = utils::AnimationFactory::RenderObjectCreationLayersStorage;
-    using CreateWindowFunc = std::function<GLFWwindow*()>;
+    using CreateWindowFunc = std::function<GLFWwindow*(GLFWwindow*)>;
     using ConfigureWindowFunc = std::function<void(GLFWwindow*)>;
 
     explicit RenderTarget(ViewportStatePtr viewportState);
@@ -39,7 +39,8 @@ public:
 
     GLFWwindow* getWindow() const noexcept { return m_window; }
     void initializeWindow(const CreateWindowFunc& createWindow,
-        const ConfigureWindowFunc& configureWindow);
+        const ConfigureWindowFunc& configureWindow,
+        GLFWwindow* sharedWindow);
 
     void initializeRendering(RenderObjectCreationLayersStorage&& renderObjectCreationLayersStorage);
     void deinitializeRendering();
