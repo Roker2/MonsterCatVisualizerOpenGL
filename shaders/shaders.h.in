@@ -17,4 +17,7 @@ inline constexpr char particleFragment[] = R"GLSL(@PARTICLE_FRAG@)GLSL";
 inline constexpr char musicBarVertex[] = R"GLSL(@MUSICBAR_VERT@)GLSL";
 inline constexpr char musicBarFragment[] = R"GLSL(@MUSICBAR_FRAG@)GLSL";
 
+inline constexpr char backgroundTextureVertex[] = R"GLSL(@BACKGROUND_TEXTURE_VERT@)GLSL";
+inline constexpr char backgroundTextureFragment[] = R"GLSL(@BACKGROUND_TEXTURE_FRAG@)GLSL";
+
 } // namespace monsterCatVisualizerOpenGL::shaders
