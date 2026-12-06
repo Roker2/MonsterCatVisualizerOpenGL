@@ -21,6 +21,10 @@
 namespace
 {
 
+constexpr int openGLVersionMajor = 3;
+constexpr int openGLVersionMinor = 3;
+constexpr int multisamplingSamples = 4;
+
 constexpr monsterCatVisualizer::primitives::MinMax<std::size_t> threadsCountValidator{1, 4};
 constexpr double pollEventsTimeoutSeconds = 0.05;
 constexpr double sleepTimeoutSeconds = 0.025;
@@ -203,10 +207,10 @@ void GlfwHost::initializeRenderTarget(ViewportStatePtr viewportState,
 {
     glfwDefaultWindowHints();
 
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, openGLVersionMajor);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, openGLVersionMinor);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_SAMPLES, 4);
+    glfwWindowHint(GLFW_SAMPLES, multisamplingSamples);
     glfwWindowHint(GLFW_DEPTH_BITS, 0);
     glfwWindowHint(GLFW_STENCIL_BITS, 0);
 
